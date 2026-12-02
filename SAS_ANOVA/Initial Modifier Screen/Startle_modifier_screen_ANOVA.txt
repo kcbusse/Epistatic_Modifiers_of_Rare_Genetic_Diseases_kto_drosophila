@@ -1,0 +1,53 @@
+PROC IMPORT DATAFILE=REFFILE
+    DBMS=CSV
+    OUT=WORK.Startle_all;
+    GETNAMES=YES;
+    GUESSINGROWS=max;
+RUN;
+
+PROC CONTENTS DATA=WORK.Startle_all; RUN;
+
+
+%web_open_table(WORK.Startle_all);
+
+
+proc sort data=work.startle_all out=work.startle_sort;                                
+  by Sex;                                
+run;
+
+
+*/ FULL MODEL */
+
+ods noproctitle;
+ods graphics / imagemap=on;
+ods output Type3=work.type3_table_full; /* Type III table */                                    
+ods output CovParms=work.covparam_full_table; /* Covariance Parameter Estimates table */    
+proc mixed data=WORK.startle_sort method=type3 plots=(residualPanel) alpha=0.05;
+    class Genotype Line Sex;
+    model Motility=Genotype Sex Genotype*Sex /;
+    random Line Genotype*Line Line*Sex Genotype*Line*Sex /;
+run;
+
+data work.type3_table_full_scientific;                                    
+  set work.type3_table_full;                                    
+  ProbF_scientific = put(ProbF, BEST32. -L);                                    
+run;
+
+
+*/ Reduced MODEL */
+
+ods noproctitle;
+ods graphics / imagemap=on;
+ods output Type3=work.type3_table_reduced; /* Type III table */                                    
+ods output CovParms=work.covparam_reduced_table; /* Covariance Parameter Estimates table */    
+proc mixed data=WORK.STARTLE_SORT method=type3 plots=(residualPanel) alpha=0.05;
+    class Genotype Line;
+    model Motility=Genotype /;
+    random Line Genotype*Line /;
+    by Sex;
+run;
+
+data work.type3_table_reduced_scientific;                                    
+  set work.type3_table_reduced;                                    
+  ProbF_scientific = put(ProbF, BEST32. -L);                                    
+run;
